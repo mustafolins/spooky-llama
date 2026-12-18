@@ -1,0 +1,70 @@
+name: Unit Tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dotnet-tests:
+    name: .NET Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET SDKs
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Ensure FFmpeg is installed
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+
+      - name: Run SpookyLlamaBlazor tests
+        run: dotnet test SpookyLlama/SpookyLlamaBlazor.Tests/SpookyLlamaBlazor.Tests.csproj --configuration Release --verbosity normal
+
+      - name: Run SpookyLlamaSpeechService tests
+        run: dotnet test SpookyLlama/SpookyLlamaSpeechService.Tests/SpookyLlamaSpeechService.Tests.csproj --configuration Release --verbosity normal
+
+      - name: Run SpookyLlamaVideoService tests
+        run: dotnet test SpookyLlama/SpookyLlamaVideoService.Tests/SpookyLlamaVideoService.Tests.csproj --configuration Release --verbosity normal
+
+  python-tests:
+    name: Python Image Service Unit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: SpookyLlama/SpookyLlamaImageService
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: SpookyLlama/SpookyLlamaImageService/uv.lock
+
+      - name: Check uv lockfile
+        run: uv lock --check
+
+      - name: Install dependencies
+        run: uv sync --frozen --group dev
+
+      - name: Run image service unit tests
+        env:
+          PYTHONPATH: .
+        run: uv run python -m unittest discover -s tests -v
