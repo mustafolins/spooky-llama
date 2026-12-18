@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.Python" Version="13.5.4" />
+    <PackageReference Include="Aspire.Hosting.Python" Version="17.0.2" />
     <PackageReference Include="Aspire.Hosting.Redis" Version="13.5.4" />
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.Ollama" Version="13.5.1-beta.775" />
   </ItemGroup>
